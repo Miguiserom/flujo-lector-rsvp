@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FLUJO — lector RSVP con test</title>
+<style>
+  :root{color-scheme:dark} html,body{margin:0;min-height:100%;background:#071018;color:#eaffff;font-family:system-ui,Segoe UI,Roboto,Arial}
+  main{max-width:980px;margin:0 auto;padding:28px 18px 60px} h1{margin:0 0 4px;letter-spacing:.14em}.sub{opacity:.72;margin-bottom:20px}
+  .panel{border:1px solid #ffffff1f;background:#0b1a25;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 14px 50px #0007}
+  textarea{width:100%;min-height:120px;resize:vertical;background:#06121a;color:#eaffff;border:1px solid #ffffff22;border-radius:12px;padding:12px;font:inherit;box-sizing:border-box}
+  select,input,button{font:inherit} button{border:0;border-radius:999px;padding:11px 18px;background:#12b5a5;color:#03211d;font-weight:800;cursor:pointer} button.sec{background:#173243;color:#dff} button:disabled{opacity:.45;cursor:not-allowed}
+  #stage{min-height:150px;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 0%,#123247,#071018 70%);border-radius:18px;border:1px solid #ffffff1c;margin:16px 0}
+  #word{font-size:clamp(42px,8vw,86px);font-weight:850;letter-spacing:.02em} #orp{color:#63f2c3;text-decoration:underline;text-decoration-thickness:5px;text-underline-offset:8px}
+  #meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}.pill{background:#ffffff12;border:1px solid #ffffff22;border-radius:999px;padding:7px 12px}
+  .warn{color:#ffd166}.q{display:block;margin:10px 0;padding:10px;border:1px solid #ffffff22;border-radius:12px;cursor:pointer}.q:hover{background:#ffffff10}.q input{margin-right:8px}
+  #history li{margin:6px 0}.good{color:#63f2c3}.bad{color:#ff7b72}
+</style>
+</head>
+<body>
+<main>
+<h1>FLUJO</h1><div class="sub">Lectura RSVP con ORP, pausas por puntuación y comprensión medida. La velocidad efectiva importa más que la sensación de velocidad.</div>
+<section class="panel"><label>Texto<br><select id="textSel"><option value="atencion">Ejemplo 1: Atención y lectura</option><option value="ciudad">Ejemplo 2: Árboles urbanos</option><option value="custom">Texto propio</option></select></label>
+<div id="customWrap" hidden><br><textarea id="customText" placeholder="Pega aquí tu texto. Después harás autoevaluación escrita: resumen + autocalificación de comprensión."></textarea></div>
+<div id="meta" style="margin-top:12px"><span class="pill"><input id="wpm" type="range" min="150" max="800" step="10" value="300"> <b id="wpmVal">300</b> WPM</span><span class="pill" id="warn" hidden>⚠️ Sobre 500 WPM suele caer la comprensión</span><button id="play">Empezar</button><button id="pause" class="sec" disabled>Pausa</button></div></section>
+<section id="stage"><div><div id="word">listo</div><div id="bar" class="sub">progreso 0%</div></div></section>
+<section id="quiz" class="panel" hidden></section>
+<section id="result" class="panel" hidden></section>
+<section class="panel"><b>Historial</b><ul id="history"></ul></section>
+</main>
+<script>
+(() => {
+  const samples={
+    atencion:{title:'Atención y lectura', text:`Leer rápido no es solo mover los ojos con velocidad. La lectura eficiente depende de agrupar significados, anticipar estructuras y volver atrás solo cuando una idea no encaja. Cuando una app muestra una palabra tras otra, el lector puede sentir que avanza, pero sentir no es comprender. Por eso FLUJO separa dos medidas: palabras por minuto y porcentaje de aciertos. Multiplicar ambas da una velocidad efectiva, más honesta que el brillo de una cifra alta. La atención también se entrena como un músculo: sesiones cortas, descansos reales y dificultad gradual. Si subes demasiado la velocidad, aparecen síntomas claros: respuestas vagas, nombres confundidos y una confianza mayor que el entendimiento. El objetivo no es terminar pronto, sino terminar con una versión usable del texto en la memoria.`, questions:[
+      {q:'¿Qué dos medidas separa FLUJO?', opts:['Ojos y párpados','Palabras por minuto y porcentaje de aciertos','Ruido y silencio','Color y brillo'], a:1},
+      {q:'¿Qué síntoma aparece si subes demasiado la velocidad?', opts:['Memoria fotográfica instantánea','Respuestas vagas y nombres confundidos','Se elimina la necesidad de descanso','La atención deja de existir'], a:1},
+      {q:'¿Cuál es el objetivo según el texto?', opts:['Terminar lo antes posible','Acumular sesiones largas sin pausa','Quedarse con una versión usable del texto en la memoria','Evitar volver atrás siempre'], a:2}]},
+    ciudad:{title:'Árboles urbanos', text:`Una calle con árboles cambia de temperatura, de ritmo y de sonido. La sombra reduce el asfalto caliente, las hojas rompen el viento y las raíces retienen agua cuando llega una tormenta. Pero un árbol urbano no sobrevive por nobleza: necesita suelo, espacio para crecer, podas sensatas y riego en sus primeros años. Muchas ciudades los plantan como decoración y luego los abandonan; otros lugares los tratan como infraestructura viva, con mapas de especies, mantenimiento y sustitución planificada. La diferencia se nota en verano, cuando el aire acondicionado compite contra un fresno sano. También se nota en la salud: caminar bajo copas baja la sensación de esfuerzo y hace más probable que alguien salga a la calle. Plantar es fácil; cuidar durante décadas es la parte creativa.`, questions:[
+      {q:'¿Qué necesita un árbol urbano según el texto?', opts:['Solo lluvia natural','Suelo, espacio, podas sensatas y riego inicial','Asfalto nuevo cada año','Que no haya tormentas'], a:1},
+      {q:'¿Qué diferencia a algunas ciudades?', opts:['Plantar más rápido','Tratarlos como infraestructura viva','Usar solo especies decorativas','Prohibir el mantenimiento'], a:1},
+      {q:'¿Qué efecto se menciona al caminar bajo copas?', opts:['Aumenta la sensación de esfuerzo','Hace más probable que alguien salga a la calle','Elimina la necesidad de sombra','Convierte la calle en infraestructura'], a:1}]}
+  };
+  const $=id=>document.getElementById(id); const textSel=$('textSel'), customWrap=$('customWrap'), customText=$('customText'), wpm=$('wpm'), wpmVal=$('wpmVal'), warn=$('warn'), play=$('play'), pause=$('pause'), word=$('word'), bar=$('bar'), quiz=$('quiz'), result=$('result'), historyEl=$('history');
+  let tokens=[], idx=0, timer=null, running=false, current=null, answers=new Array(3).fill(null), history=[]; try{history=JSON.parse(localStorage.getItem('flujo-history')||'[]')}catch(e){}
+  function saveHistory(){try{localStorage.setItem('flujo-history',JSON.stringify(history.slice(-12)))}catch(e){} renderHistory();}
+  function renderHistory(){historyEl.innerHTML=history.slice().reverse().map(h=>`<li><b>${h.date}</b> · ${h.mode} · ${h.wpm} WPM · comprensión ${h.comp}% · ERR <b>${h.err}</b> WPM</li>`).join('')||'<li>Sin registros todavía.</li>';}
+  function tokenize(text){return text.trim().split(/\s+/).filter(Boolean).map(w=>({w, pause:/[.!?…]$/.test(w)?2.2:/[,;:]$/.test(w)?1.4:1}));}
+  function orpIndex(w){const L=w.length; return L<=1?0:L<=5?1:L<=9?2:L<=13?3:4;}
+  function showWord(){const t=tokens[idx]; if(!t) return finish(); const i=orpIndex(t.w); word.innerHTML=t.w.slice(0,i)+'<span id="orp">'+t.w[i]+'</span>'+t.w.slice(i+1); bar.textContent=`progreso ${Math.round(idx/tokens.length*100)}% · palabra ${idx+1}/${tokens.length}`; const base=60000/(+wpm.value); clearTimeout(timer); timer=setTimeout(next, base*t.pause);}
+  function next(){idx++; if(idx>=tokens.length) finish(); else showWord();}
+  function start(){const val=textSel.value; if(val==='custom'){const txt=customText.value.trim(); if(!txt){alert('Escribe o pega un texto propio.'); return;} current={mode:'Propio', text:txt, questions:null};} else {current={mode:samples[val].title, text:samples[val].text, questions:samples[val].questions};} tokens=tokenize(current.text); idx=0; answers=[null,null,null]; quiz.hidden=true; result.hidden=true; quiz.innerHTML=''; result.innerHTML=''; running=true; play.disabled=true; pause.disabled=false; showWord();}
+  function stop(resetWord=true){running=false; clearTimeout(timer); play.disabled=false; pause.disabled=true; if(resetWord){word.textContent='pausa'; bar.textContent='listo para reanudar';}}
+  function finish(){stop(false); word.textContent='fin'; bar.textContent='texto completado'; if(current.questions) renderQuiz(); else renderSelfEval();}
+  function renderQuiz(){quiz.hidden=false; quiz.innerHTML='<b>Test de comprensión</b>'+current.questions.map((Q,i)=>`<div><p>${i+1}. ${Q.q}</p>${Q.opts.map((o,j)=>`<label class="q"><input type="radio" name="q${i}" value="${j}">${o}</label>`).join('')}</div>`).join('')+'<button id="grade">Corregir</button>'; document.getElementById('grade').onclick=grade;}
+  function renderSelfEval(){quiz.hidden=false; quiz.innerHTML='<b>Autoevaluación escrita</b><p class="sub">Resume el texto en tus palabras y autocalifica tu comprensión.</p><textarea id="summary" placeholder="Resumen breve..."></textarea><p><input id="self" type="range" min="0" max="100" value="70"> <b id="selfVal">70</b>% de comprensión</p><button id="selfGrade">Guardar autoevaluación</button>'; const self=$('self'); self.oninput=()=>selfVal.textContent=self.value; selfVal=$('selfVal'); $('selfGrade').onclick=()=>{const s=+$('self').value; const err=Math.round((+wpm.value)*s/100); history.push({date:new Date().toLocaleString('es-ES'),mode:'Propio',wpm:+wpm.value,comp:s,err}); saveHistory(); result.hidden=false; result.innerHTML=`<b>Autoevaluación guardada.</b><p>Velocidad: ${wpm.value} WPM · comprensión declarada: ${s}% · <b>ERR = ${err}</b> WPM.</p><p class="sub">Resumen: ${$('summary').value.slice(0,220)||'(sin resumen)'}</p>`;};}
+  let selfVal; function grade(){let ok=0; current.questions.forEach((Q,i)=>{const v=document.querySelector(`input[name=q${i}]:checked`); const val=v?+v.value:null; if(val===Q.a) ok++; document.querySelectorAll(`input[name=q${i}]`).forEach(inp=>{inp.closest('.q').classList.add(+inp.value===Q.a?'good':'bad');});}); const comp=Math.round(ok/current.questions.length*100); const err=Math.round((+wpm.value)*comp/100); history.push({date:new Date().toLocaleString('es-ES'),mode:current.mode,wpm:+wpm.value,comp,err}); saveHistory(); result.hidden=false; result.innerHTML=`<b>Resultado: ${ok}/3.</b> Comprensión ${comp}% · velocidad ${wpm.value} WPM · <b>velocidad efectiva (ERR) = ${err} WPM</b>.`;}
+  textSel.onchange=()=>customWrap.hidden=textSel.value!=='custom'; wpm.oninput=()=>{wpmVal.textContent=wpm.value; warn.hidden=+wpm.value<=500;}; play.onclick=start; pause.onclick=()=>running?stop(true):start(); addEventListener('keydown',e=>{if(e.key==='ArrowRight'){wpm.value=Math.min(800,+wpm.value+10);wpm.oninput();} if(e.key==='ArrowLeft'){wpm.value=Math.max(150,+wpm.value-10);wpm.oninput();} if(e.code==='Space'){e.preventDefault(); pause.click();}}); renderHistory();
+})();
+</script>
+</body>
+</html>
